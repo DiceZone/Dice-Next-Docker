@@ -21,8 +21,9 @@ RUN set -eux; \
     mkdir -p /tmp/release /app; \
     curl --fail --location --retry 3 "$release_url" --output /tmp/dice-next.tar.gz; \
     tar -xzf /tmp/dice-next.tar.gz -C /tmp/release; \
-    test -d /tmp/release/DiceNext-beta; \
-    cp -a /tmp/release/DiceNext-beta/. /app/; \
+    set -- /tmp/release/*/dice-next-server; \
+    test "$#" -eq 1 && test -f "$1"; \
+    cp -a "${1%/dice-next-server}/." /app/; \
     mkdir -p /app-seed; \
     cp -a /app/data /app-seed/data; \
     rm -rf /tmp/release /tmp/dice-next.tar.gz; \
