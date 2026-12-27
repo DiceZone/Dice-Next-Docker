@@ -4,7 +4,8 @@ set -eu
 # Bind mounts start empty on first use. Add bundled resources that are absent
 # from the host directory without overwriting user plugins, rulepacks, or logs.
 mkdir -p /app/data
-cp -an /app-seed/data/. /app/data/
+# 不保留属主：容器去掉 CAP_CHOWN 后，cp -a 会因改不了属主而失败，容器随即退出。
+cp -an --no-preserve=ownership /app-seed/data/. /app/data/
 
 case "${MODE:-}" in
     napcat)

@@ -123,8 +123,8 @@ jobs:
           cookie_jar="$work_dir/cookies.txt"
 
           cleanup() {
-            docker rm --force "$container" >/dev/null 2>&1 || true
-            rm -rf "$work_dir"
+            docker rm --force "$container" "$container-napcat" >/dev/null 2>&1 || true
+            sudo rm -rf "$work_dir"
           }
           show_logs() {
             echo '--- Dice!Next container logs ---' >&2
@@ -203,6 +203,38 @@ jobs:
           ' "$work_dir/auto-action-response.json" >/dev/null
 
           docker inspect --format '{{.State.Running}}' "$container" | grep -Fx true
+
+          # 与 docker-compose.yml 相同的权限和 MODE=napcat，从空目录首次启动。
+          mkdir -p "$work_dir"/napcat-mode/{config,data,napcat}
+          docker run --detach --name "$container-napcat" \
+            --env MODE=napcat \
+            --cap-drop ALL --cap-add DAC_OVERRIDE --cap-add FOWNER \
+            --security-opt no-new-privileges:true \
+            --volume "$work_dir/napcat-mode/config:/app/config" \
+            --volume "$work_dir/napcat-mode/data:/app/data" \
+            --volume "$work_dir/napcat-mode/napcat:/app/napcat/config" \
+            "$SMOKE_IMAGE" >/dev/null
+          ready=false
+          for _ in $(seq 1 60); do
+            if docker exec "$container-napcat" curl --fail --silent \
+              http://127.0.0.1:18088/api/auth/status >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" != true ]]; then
+            echo 'Dice!Next did not start with MODE=napcat' >&2
+            docker logs "$container-napcat" >&2 || true
+            exit 1
+          fi
+          docker exec "$container-napcat" cat /app/config/adapters.json | jq -e '
+            length == 1 and .[0].type == "onebot_v11" and
+            .[0].connection_mode == "reverse_ws" and .[0].endpoint == "3002" and .[0].enabled
+          ' >/dev/null
+          docker exec "$container-napcat" cat /app/napcat/config/onebot11.json | jq -e '
+            .network.websocketClients[0].url == "ws://dice-next:3002"
+          ' >/dev/null
       - uses: docker/build-push-action@v6
         with:
           context: .
