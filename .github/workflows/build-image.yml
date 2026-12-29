@@ -33,7 +33,7 @@ jobs:
       amd64_url: ${{ steps.release.outputs.amd64_url }}
       arm64_url: ${{ steps.release.outputs.arm64_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: release
         env:
           MANUAL_TAG: ${{ inputs.tag }}
@@ -77,10 +77,10 @@ jobs:
     if: needs.resolve-release.outputs.should_build == 'true'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -94,12 +94,12 @@ jobs:
           set -euo pipefail
           [[ -n "$DOCKERHUB_USERNAME" ]] || { echo 'DOCKERHUB_USERNAME is not configured' >&2; exit 1; }
           [[ -n "$DOCKERHUB_TOKEN" ]] || { echo 'DOCKERHUB_TOKEN is not configured' >&2; exit 1; }
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Build amd64 candidate for runtime smoke test
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64
@@ -235,7 +235,7 @@ jobs:
           docker exec "$container-napcat" cat /app/napcat/config/onebot11.json | jq -e '
             .network.websocketClients[0].url == "ws://dice-next:3002"
           ' >/dev/null
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64
@@ -262,7 +262,7 @@ jobs:
     if: needs.resolve-release.outputs.should_build == 'true' && needs.build-and-push.result == 'success'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Record successful image source
         env:
           RELEASE_TAG: ${{ needs.resolve-release.outputs.tag }}
